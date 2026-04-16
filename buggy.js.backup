@@ -1,0 +1,18 @@
+const expres = require('express')
+const app = expres()
+
+app.get('/users', (req, res) => {
+  const users = [
+    {id: 1, name: 'Adam' email: 'adam@gmail.com'},
+    {id: 2, name: 'John' email: 'john@gmail.com'}
+  ]
+  res.send(users)
+})
+
+app.get('/user/:id', (req, res) => {
+  const user = users.find(u => u.id = req.params.id)
+  res.json(user)
+})
+
+app.listen(3000)
+console.log('Server running)

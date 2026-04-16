@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👑 ADAM'S X - World Flashcards</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #0a0a0f;
+    font-family: 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: #fff;
+  }
+
+  /* Matrix rain canvas */
+  #matrix {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.07;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 420px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    animation: fadeInDown 0.8s ease;
+  }
+
+  .header h1 {
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, #89b4fa, #f38ba8, #a6e3a1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 900;
+    letter-spacing: 2px;
+  }
+
+  .header p {
+    font-size: 0.75rem;
+    color: #6c7086;
+    margin-top: 4px;
+  }
+
+  /* Progress */
+  .progress-bar {
+    width: 100%;
+    height: 3px;
+    background: #1e1e2e;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #89b4fa, #a6e3a1);
+    border-radius: 10px;
+    transition: width 0.5s ease;
+  }
+
+  .progress-text {
+    font-size: 0.7rem;
+    color: #6c7086;
+    align-self: flex-end;
+  }
+
+  /* Card scene */
+  .card-scene {
+    width: 100%;
+    height: 280px;
+    perspective: 1200px;
+    cursor: pointer;
+  }
+
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 20px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+
+  .card-front {
+    background: linear-gradient(135deg, #1e1e2e, #2a2a3e);
+    border: 1px solid #313244;
+    box-shadow: 0 20px 60px rgba(137, 180, 250, 0.1);
+  }
+
+  .card-back {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border: 1px solid #89b4fa44;
+    box-shadow: 0 20px 60px rgba(166, 227, 161, 0.1);
+    transform: rotateY(180deg);
+  }
+
+  .card-emoji {
+    font-size: 3rem;
+    animation: float 3s ease-in-out infinite;
+  }
+
+  .card-category {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+  }
+
+  .card-question {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    color: #cdd6f4;
+  }
+
+  .card-answer {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: #a6adc8;
+  }
+
+  .card-fact {
+    font-size: 0.75rem;
+    color: #6c7086;
+    font-style: italic;
+    border-top: 1px solid #313244;
+    padding-top: 12px;
+    width: 100%;
+  }
+
+  .tap-hint {
+    font-size: 0.7rem;
+    color: #45475a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .tap-hint span {
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  /* Buttons */
+  .controls {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+  }
+
+  .btn-prev {
+    background: #1e1e2e;
+    color: #6c7086;
+    border: 1px solid #313244;
+  }
+
+  .btn-prev:hover {
+    background: #313244;
+    color: #cdd6f4;
+  }
+
+  .btn-next {
+    background: linear-gradient(135deg, #89b4fa, #74c7ec);
+    color: #1e1e2e;
+  }
+
+  .btn-next:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(137, 180, 250, 0.4);
+  }
+
+  .btn-shuffle {
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    background: #1e1e2e;
+    color: #f38ba8;
+    border: 1px solid #313244;
+    cursor: pointer;
+    font-size: 1.1rem;
+    transition: all 0.2s ease;
+  }
+
+  .btn-shuffle:hover {
+    background: #313244;
+    transform: rotate(180deg);
+  }
+
+  /* Category filters */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid #313244;
+    background: transparent;
+    color: #6c7086;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+  }
+
+  .filter-btn.active {
+    background: #89b4fa22;
+    color: #89b4fa;
+    border-color: #89b4fa;
+  }
+
+  /* Animations */
+  @keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  @keyframes glitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 2px); }
+    40% { transform: translate(2px, -2px); }
+    60% { transform: translate(-1px, 1px); }
+    80% { transform: translate(1px, -1px); }
+    100% { transform: translate(0); }
+  }
+
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(60px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-60px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .slide-in-right { animation: slideInRight 0.4s ease; }
+  .slide-in-left { animation: slideInLeft 0.4s ease; }
+  .glitch-effect { animation: glitch 0.3s ease; }
+
+  /* Glitch text effect */
+  .glitch {
+    position: relative;
+  }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+  .glitch::before {
+    color: #f38ba8;
+    animation: glitchBefore 3s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+  }
+  .glitch::after {
+    color: #89b4fa;
+    animation: glitchAfter 3s infinite;
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+  }
+
+  @keyframes glitchBefore {
+    0%, 90%, 100% { transform: translate(0); }
+    92% { transform: translate(-2px, 1px); }
+    94% { transform: translate(2px, -1px); }
+    96% { transform: translate(-1px, 2px); }
+  }
+
+  @keyframes glitchAfter {
+    0%, 90%, 100% { transform: translate(0); }
+    92% { transform: translate(2px, -1px); }
+    94% { transform: translate(-2px, 1px); }
+    96% { transform: translate(1px, -2px); }
+  }
+
+  /* Score */
+  .score {
+    display: flex;
+    gap: 16px;
+    font-size: 0.7rem;
+    color: #6c7086;
+  }
+
+  .score span { color: #a6e3a1; font-weight: 700; }
+  .score-item { display: flex; align-items: center; gap: 4px; }
+
+  /* Footer */
+  .footer {
+    font-size: 0.65rem;
+    color: #313244;
+    letter-spacing: 2px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="container">
+  <div class="header">
+    <h1 class="glitch" data-text="👑 WORLD FLASHCARDS">👑 WORLD FLASHCARDS</h1>
+    <p>How the world works — one card at a time</p>
+  </div>
+
+  <div class="filters" id="filters"></div>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-text" id="progressText"></div>
+
+  <div class="card-scene" id="cardScene">
+    <div class="card" id="card">
+      <div class="card-front">
+        <div class="card-emoji" id="frontEmoji"></div>
+        <div class="card-category" id="frontCategory"></div>
+        <div class="card-question" id="frontQuestion"></div>
+        <div class="tap-hint"><span>👆</span> Tap to reveal answer</div>
+      </div>
+      <div class="card-back">
+        <div class="card-emoji" id="backEmoji"></div>
+        <div class="card-answer" id="backAnswer"></div>
+        <div class="card-fact" id="backFact"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="score">
+    <div class="score-item">✅ Known: <span id="knownCount">0</span></div>
+    <div class="score-item">❌ Learning: <span id="learningCount">0</span></div>
+    <div class="score-item">📚 Total: <span id="totalCount">0</span></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-prev" onclick="prevCard()">← Prev</button>
+    <button class="btn-shuffle" onclick="shuffleCards()" title="Shuffle">🔀</button>
+    <button class="btn btn-next" onclick="nextCard()">Next →</button>
+  </div>
+
+  <div class="controls">
+    <button class="btn" style="background:#1e1e2e;border:1px solid #a6e3a1;color:#a6e3a1" onclick="markKnown()">✅ I know this</button>
+    <button class="btn" style="background:#1e1e2e;border:1px solid #f38ba8;color:#f38ba8" onclick="markLearning()">🔁 Still learning</button>
+  </div>
+
+  <div class="footer">ADAM'S X • BUILT ON TERMUX 📱</div>
+</div>
+
+<script>
+// ── Matrix Rain ──
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+const chars = 'アイウエオカキクケコ0123456789ABCDEFX';
+const fontSize = 14;
+const cols = Math.floor(canvas.width / fontSize);
+const drops = Array(cols).fill(1);
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(10,10,15,0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ff99';
+  ctx.font = fontSize + 'px monospace';
+  drops.forEach((y, i) => {
+    const char = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(char, i * fontSize, y * fontSize);
+    if (y * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+setInterval(drawMatrix, 50);
+
+// ── Flashcard Data ──
+const cards = [
+  // 🌍 Science
+  { emoji: '🌍', category: 'Science', color: '#a6e3a1', question: 'Why is the sky blue?', answer: 'Sunlight scatters through Earth\'s atmosphere. Blue light scatters more than other colors because of its shorter wavelength — a phenomenon called Rayleigh scattering.', fact: '🔬 Fun fact: At sunset, light travels farther through the atmosphere, scattering blue light away and leaving red and orange.' },
+  { emoji: '⚡', category: 'Science', color: '#a6e3a1', question: 'How does electricity work?', answer: 'Electricity is the flow of electrons through a conductor. When electrons move from atom to atom, they create an electric current that powers our devices.', fact: '⚡ Fun fact: Lightning is 5x hotter than the surface of the sun — reaching 30,000 Kelvin!' },
+  { emoji: '🧬', category: 'Science', color: '#a6e3a1', question: 'What is DNA?', answer: 'DNA (Deoxyribonucleic Acid) is the molecule that carries genetic instructions for all living organisms. It\'s shaped like a double helix and contains 4 bases: A, T, G, C.', fact: '🧬 Fun fact: If you uncoiled all the DNA in your body, it would stretch 67 billion miles!' },
+  { emoji: '🌊', category: 'Science', color: '#a6e3a1', question: 'What causes ocean tides?', answer: 'Tides are caused by the gravitational pull of the Moon and Sun on Earth\'s oceans. The Moon has the strongest effect, creating a bulge of water on the side facing it.', fact: '🌕 Fun fact: The Moon is slowly moving away from Earth at 3.8cm per year.' },
+  { emoji: '🧲', category: 'Science', color: '#a6e3a1', question: 'How do magnets work?', answer: 'Magnets work due to the alignment of electrons in atoms. When electrons spin in the same direction, they create a magnetic field. Opposite poles attract, like poles repel.', fact: '🧲 Fun fact: Earth itself is a giant magnet with a magnetic north and south pole.' },
+
+  // 🤖 Technology
+  { emoji: '🤖', category: 'Technology', color: '#89b4fa', question: 'How does AI actually work?', answer: 'AI learns by processing massive amounts of data through neural networks — layers of mathematical functions inspired by the human brain. It finds patterns and makes predictions.', fact: '🧠 Fun fact: GPT-4 was trained on approximately 45 terabytes of text data.' },
+  { emoji: '🌐', category: 'Technology', color: '#89b4fa', question: 'How does the internet work?', answer: 'The internet is a global network of computers connected by cables, fiber optics, and wireless signals. Data is broken into packets, sent through routers, and reassembled at the destination.', fact: '📡 Fun fact: 99% of international internet traffic travels through undersea cables.' },
+  { emoji: '📱', category: 'Technology', color: '#89b4fa', question: 'How do touchscreens work?', answer: 'Modern touchscreens use capacitive technology. Your finger conducts electricity, disrupting the screen\'s electrical field. Sensors detect where the disruption occurs and register your touch.', fact: '💡 Fun fact: You can\'t use most touchscreens with gloves because fabric doesn\'t conduct electricity.' },
+  { emoji: '🔐', category: 'Technology', color: '#89b4fa', question: 'What is encryption?', answer: 'Encryption converts data into an unreadable format using mathematical algorithms. Only someone with the correct key can decrypt and read the data — keeping your information safe.', fact: '🔑 Fun fact: It would take a supercomputer billions of years to crack 256-bit AES encryption.' },
+  { emoji: '⛓️', category: 'Technology', color: '#89b4fa', question: 'What is blockchain?', answer: 'A blockchain is a distributed ledger where data is stored in blocks, chained together chronologically. Every participant has a copy, making it nearly impossible to alter records.', fact: '₿ Fun fact: The Bitcoin blockchain has never been successfully hacked in its 15+ year history.' },
+
+  // 🧠 Philosophy
+  { emoji: '🧠', category: 'Philosophy', color: '#cba6f7', question: 'What is consciousness?', answer: 'Consciousness is awareness of your own existence, thoughts, and surroundings. Philosophers debate whether it\'s purely physical (brain activity) or something beyond the material world.', fact: '💭 Fun fact: The "Hard Problem of Consciousness" remains one of the greatest unsolved mysteries in science.' },
+  { emoji: '⏳', category: 'Philosophy', color: '#cba6f7', question: 'Does time really exist?', answer: 'Physics shows time is relative — it moves slower near massive objects or at high speeds. Some philosophers argue time is just a human construct to make sense of change.', fact: '🕐 Fun fact: Astronauts on the ISS age slightly slower than people on Earth due to time dilation.' },
+  { emoji: '🪞', category: 'Philosophy', color: '#cba6f7', question: 'Are we living in a simulation?', answer: 'Nick Bostrom\'s simulation hypothesis suggests advanced civilizations could run ancestor simulations. If so, simulated beings vastly outnumber real ones, making it statistically likely we\'re simulated.', fact: '🎮 Fun fact: Elon Musk believes there\'s only a "one in billions" chance we\'re in base reality.' },
+  { emoji: '🌌', category: 'Philosophy', color: '#cba6f7', question: 'Why is there something rather than nothing?', answer: 'This is perhaps the deepest question in philosophy. Leibniz asked it first. Some say nothing is unstable and must become something. Others invoke God. Quantum physics shows "nothing" always fluctuates.', fact: '🌌 Fun fact: Quantum vacuum is never truly empty — virtual particles constantly pop in and out of existence.' },
+
+  // 🌍 History
+  { emoji: '🏛️', category: 'History', color: '#fab387', question: 'Why did the Roman Empire fall?', answer: 'Rome fell due to a combination of factors: military overextension, economic troubles, political instability, barbarian invasions, and the rise of Christianity shifting cultural values away from civic duty.', fact: '⚔️ Fun fact: Rome wasn\'t built in a day — it took over 1,000 years to build and 500 years to fall.' },
+  { emoji: '🗺️', category: 'History', color: '#fab387', question: 'Who really discovered America?', answer: 'Indigenous peoples lived in the Americas for 15,000+ years before Columbus. Norse explorer Leif Eriksson reached North America around 1000 AD — nearly 500 years before Columbus in 1492.', fact: '🚢 Fun fact: Columbus died believing he had reached Asia, never knowing he had found a new continent.' },
+  { emoji: '💣', category: 'History', color: '#fab387', question: 'What caused World War 1?', answer: 'WWI was triggered by the assassination of Archduke Franz Ferdinand in 1914, igniting a web of alliances. But deeper causes included nationalism, imperialism, militarism, and colonial rivalries.', fact: '☮️ Fun fact: On Christmas Day 1914, German and Allied soldiers declared an unofficial truce and played football in No Man\'s Land.' },
+
+  // 💰 Economics
+  { emoji: '💰', category: 'Economics', color: '#f9e2af', question: 'What causes inflation?', answer: 'Inflation occurs when too much money chases too few goods. Key causes include: governments printing too much money, supply chain disruptions, increased demand, and rising production costs.', fact: '💸 Fun fact: Zimbabwe\'s inflation reached 89.7 sextillion percent in 2008 — prices doubled every 24 hours!' },
+  { emoji: '📈', category: 'Economics', color: '#f9e2af', question: 'How do stock markets work?', answer: 'Stock markets are platforms where companies sell ownership shares to raise money. Investors buy shares hoping they\'ll increase in value. Prices are driven by supply, demand, and company performance.', fact: '📊 Fun fact: The New York Stock Exchange started under a buttonwood tree in 1792 with just 5 securities.' },
+  { emoji: '🏦', category: 'Economics', color: '#f9e2af', question: 'How do banks create money?', answer: 'Banks create money through fractional reserve banking. When you deposit $100, the bank keeps a fraction (e.g. 10%) and lends out $90. That $90 gets deposited elsewhere and the cycle continues.', fact: '🏦 Fun fact: Banks can legally create up to 10x more money than they actually hold in reserves.' },
+
+  // 🌿 Nature
+  { emoji: '🌿', category: 'Nature', color: '#94e2d5', question: 'How do trees communicate?', answer: 'Trees communicate through underground fungal networks called the "Wood Wide Web." They share nutrients, water, and chemical signals through mycorrhizal fungi connecting their root systems.', fact: '🍄 Fun fact: A mother tree can recognize its own offspring and preferentially send them more carbon.' },
+  { emoji: '🐝', category: 'Nature', color: '#94e2d5', question: 'Why are bees so important?', answer: 'Bees pollinate 75% of the world\'s flowering plants and 35% of global food crops. Without bees, most fruits, vegetables, and nuts would disappear, causing a catastrophic food crisis.', fact: '🍯 Fun fact: A single bee will visit 50-100 flowers per trip and make only 1/12 teaspoon of honey in its lifetime.' },
+  { emoji: '🌋', category: 'Nature', color: '#94e2d5', question: 'How do volcanoes form?', answer: 'Volcanoes form where tectonic plates meet or separate, allowing magma from Earth\'s mantle to rise through cracks. They can also form over hotspots — plumes of hot mantle material rising through the crust.', fact: '🌋 Fun fact: There are over 1,500 potentially active volcanoes on Earth, with about 50 erupting each year.' },
+];
+
+// ── App State ──
+let currentIndex = 0;
+let isFlipped = false;
+let filteredCards = [...cards];
+let known = 0;
+let learning = 0;
+let currentFilter = 'All';
+let animDirection = 'right';
+
+// ── Categories ──
+const categories = ['All', ...new Set(cards.map(c => c.category))];
+
+function renderFilters() {
+  const container = document.getElementById('filters');
+  container.innerHTML = categories.map(cat => `
+    <button class="filter-btn ${cat === currentFilter ? 'active' : ''}"
+      onclick="filterCards('${cat}')">${cat}</button>
+  `).join('');
+}
+
+function filterCards(category) {
+  currentFilter = category;
+  filteredCards = category === 'All' ? [...cards] : cards.filter(c => c.category === category);
+  currentIndex = 0;
+  renderFilters();
+  loadCard('right');
+}
+
+// ── Load Card ──
+function loadCard(direction = 'right') {
+  isFlipped = false;
+  const card = document.getElementById('card');
+  const scene = document.getElementById('cardScene');
+  card.classList.remove('flipped');
+
+  // Animate
+  scene.style.animation = 'none';
+  scene.offsetHeight;
+  scene.style.animation = direction === 'right' ? 'slideInRight 0.4s ease' : 'slideInLeft 0.4s ease';
+
+  const data = filteredCards[currentIndex];
+  if (!data) return;
+
+  document.getElementById('frontEmoji').textContent = data.emoji;
+  document.getElementById('backEmoji').textContent = data.emoji;
+  document.getElementById('frontCategory').textContent = data.category;
+  document.getElementById('frontCategory').style.background = data.color + '22';
+  document.getElementById('frontCategory').style.color = data.color;
+  document.getElementById('frontQuestion').textContent = data.question;
+  document.getElementById('backAnswer').textContent = data.answer;
+  document.getElementById('backFact').textContent = data.fact;
+
+  // Progress
+  const progress = ((currentIndex + 1) / filteredCards.length) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+  document.getElementById('progressText').textContent = `${currentIndex + 1} / ${filteredCards.length}`;
+  document.getElementById('totalCount').textContent = filteredCards.length;
+}
+
+// ── Flip ──
+document.getElementById('cardScene').addEventListener('click', () => {
+  const card = document.getElementById('card');
+  isFlipped = !isFlipped;
+  card.classList.toggle('flipped');
+
+  // Glitch effect on flip
+  card.style.animation = 'glitch 0.3s ease';
+  setTimeout(() => card.style.animation = '', 300);
+});
+
+// ── Navigation ──
+function nextCard() {
+  if (currentIndex < filteredCards.length - 1) {
+    currentIndex++;
+    loadCard('right');
+  } else {
+    // Loop back with glitch
+    currentIndex = 0;
+    loadCard('right');
+  }
+}
+
+function prevCard() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    loadCard('left');
+  }
+}
+
+function shuffleCards() {
+  filteredCards.sort(() => Math.random() - 0.5);
+  currentIndex = 0;
+  loadCard('right');
+  document.querySelector('.btn-shuffle').style.transform = 'rotate(360deg)';
+  setTimeout(() => document.querySelector('.btn-shuffle').style.transform = '', 500);
+}
+
+function markKnown() {
+  known++;
+  document.getElementById('knownCount').textContent = known;
+  nextCard();
+}
+
+function markLearning() {
+  learning++;
+  document.getElementById('learningCount').textContent = learning;
+  nextCard();
+}
+
+// ── Keyboard ──
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === ' ') document.getElementById('cardScene').click();
+});
+
+// ── Swipe ──
+let touchStartX = 0;
+document.addEventListener('touchstart', e => touchStartX = e.touches[0].clientX);
+document.addEventListener('touchend', e => {
+  const diff = touchStartX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) diff > 0 ? nextCard() : prevCard();
+});
+
+// ── Init ──
+renderFilters();
+loadCard();
+</script>
+</body>
+</html>
